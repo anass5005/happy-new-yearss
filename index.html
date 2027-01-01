@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy New Year, my love</title>
+<meta name="claude:search" content="A cute New Year love letter page. Drag a 3D heart holding an envelope, then tap it to open a paper letter framed by purple flowers and green vines, with floating hearts.">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg1:#ffe3f1;--bg2:#d9c6ff;--ink:#4a1d5c;--paper:#fffaf2;--letter:#3f2150;--pink:#ff4f8b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg1:#3b1550;--bg2:#160b2e;--ink:#ffd9ec}}
+:root[data-theme="dark"]{color-scheme:dark;--bg1:#3b1550;--bg2:#160b2e;--ink:#ffd9ec}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{overflow:hidden;font-family:Gaegu,"Comic Sans MS",cursive;color:var(--ink);background:radial-gradient(circle at 50% 45%,var(--bg1),var(--bg2));text-align:center}
+main{height:100%;display:flex;flex-direction:column;align-items:center;padding:16px}
+h1{font:400 clamp(1.8rem,7vw,3.4rem)/1.4 Pacifico,cursive;z-index:1}
+#stage{flex:1;width:100%;min-height:0;position:relative;z-index:1}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;position:absolute;inset:0}
+canvas:active{cursor:grabbing}
+p.hint{font-size:1.25rem;z-index:1}
+button{font:700 1.2rem Gaegu,cursive;border:0;border-radius:99px;padding:10px 26px;margin-top:8px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:0 4px 0 #b8285c;z-index:1}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b8285c}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.float{position:fixed;bottom:-40px;pointer-events:none;animation:up linear forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(40deg);opacity:0}}
+#overlay{position:fixed;inset:0;z-index:5;background:rgba(40,10,60,.65);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 8px calc(12px + env(safe-area-inset-bottom,0px));visibility:hidden;opacity:0;transition:.4s}
+#overlay.open{visibility:visible;opacity:1}
+#sheet{position:relative;width:min(640px,100%);height:100%;max-height:820px;transform:translateY(60vh) scale(.3) rotate(-12deg);transition:transform .8s cubic-bezier(.2,1.3,.4,1)}
+.open #sheet{transform:none}
+#paper{height:100%;overflow-y:auto;background:var(--paper) repeating-linear-gradient(transparent 0 33px,#eadcf3 33px 34px);background-attachment:local;color:var(--letter);border-radius:14px;padding:64px 52px 40px;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#text{white-space:pre-wrap;font-size:1.35rem;line-height:34px}
+.vine{position:absolute;top:0;height:100%;width:64px;pointer-events:none;overflow:hidden}
+.vine.l{left:-6px}.vine.r{right:-6px;transform:scaleX(-1)}
+.vine svg{display:block;transform-origin:top;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.8deg)}}
+#close{position:absolute;top:8px;left:50%;translate:-50% 0;margin:0;font-size:1rem;padding:6px 18px;white-space:nowrap}
+@media (max-width:480px){#paper{padding:60px 38px 32px}.vine{width:46px}.vine svg{width:46px}#text{font-size:1.2rem}}
+@media (prefers-reduced-motion:reduce){.float,.vine svg{animation:none;display:block}.float{display:none}#sheet{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Happy New Year, my love</h1>
+  <div id="stage"></div>
+  <p class="hint">drag to spin me, tap the heart to open your letter</p>
+  <button id="openBtn">Open my letter 💌</button>
+</main>
+
+<div id="bouquet" role="dialog" aria-modal="true" aria-label="A bouquet of purple roses for you">
+  <div id="roses"></div>
+  <p>these are for you, my love</p>
+  <button id="take">Take the roses 💜</button>
+</div>
+<style>
+#bouquet{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;background:radial-gradient(circle,var(--bg1),var(--bg2));font-size:1.6rem;transition:opacity .6s,visibility .6s}
+#bouquet.gone{opacity:0;visibility:hidden}
+#roses{width:min(360px,90vw);height:min(440px,62vh)}
+#roses svg{width:100%;height:100%}
+.rose{transform-box:fill-box;transform-origin:center;animation:bloom .9s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes bloom{from{transform:scale(0) rotate(-120deg)}}
+@media (prefers-reduced-motion:reduce){.rose{animation:none}}
+</style>
+<script>
+(()=>{
+  const spots=[[180,70],[112,98],[248,98],[72,162],[150,152],[218,150],[290,164],[115,218],[185,220],[252,218]];
+  let s='<svg viewBox="0 0 360 440" aria-hidden="true">';
+  spots.forEach(([x,y])=>s+=`<path d="M${x} ${y}Q${(x+180)/2} 270 180 350" fill="none" stroke="#3f9b5b" stroke-width="5"/>`);
+  [[65,235,-35],[295,235,35],[45,115,-60],[315,115,60],[180,30,0]].forEach(([x,y,a])=>s+=`<ellipse cx="${x}" cy="${y}" rx="18" ry="36" fill="#63bd74" transform="rotate(${a} ${x} ${y})"/>`);
+  spots.forEach(([x,y],i)=>{
+    s+=`<g transform="translate(${x} ${y})"><g class="rose" style="animation-delay:${i*.12}s">`;
+    for(let p=0;p<6;p++) s+=`<circle cy="-22" r="20" fill="#7b3fc4" stroke="#5a2a99" stroke-width="2" transform="rotate(${p*60+i*17})"/>`;
+    s+='<circle r="28" fill="#9b5de0"/><path d="M-20 2C-18-22 20-24 20 0S-12 24-13 3S12-13 11 2S-3 11-3 2" fill="none" stroke="#52238f" stroke-width="3.5" stroke-linecap="round"/></g></g>';
+  });
+  s+='<path d="M85 275L180 425L275 275Q230 325 180 300Q130 325 85 275Z" fill="#ffd3e8" stroke="#f29ac4" stroke-width="3"/><path d="M180 352q-55-35-48 5q8 25 48-5q40 30 48 5q7-40-48-5l-22 55m22-55l24 55" fill="#ff4f8b" stroke="#ff4f8b" stroke-width="7" stroke-linejoin="round"/></svg>';
+  const box=document.getElementById('bouquet'),btn=document.getElementById('take');
+  document.getElementById('roses').innerHTML=s;
+  btn.onclick=()=>{box.classList.add('gone');document.getElementById('openBtn').focus()};
+  btn.focus();
+})();
+</script>
+
+<div id="overlay" role="dialog" aria-modal="true" aria-label="Love letter">
+  <div id="sheet">
+    <div id="paper" tabindex="0"><div id="text">Happy new years my love, we've been together for 5 months and 17 days, and I've been so grateful to have you, I appreciate you so much and thank you for being my gf. You are my world, my love, my baby, my soulmate, my sweetie,  myyyy gooddd girllll, and mommy too hehe xD, anddd my everything, I geniunely can't express how much I love youuuuuu you are the greatest thing that ever happened to me, thank you for all the awesome times together and for changing my world, I'll put even more effort into the relation ship and give youu more suprisesss and stufff &lt;33 and atp I'm just going to get a note and write everything I remember about you and memorize itt lmao I really want to make you more happy, I hope I'm being a good bf I wanna be the best bf for you and soon to be husbandd, I love you babyy &lt;33 ALTHOUGH THE WEBSITE IS MADE BY AI BUT THIS YAP IS MADE BY MEEE YAYYYY!!!! 😭 Mwah</div></div>
+    <div class="vine l"></div><div class="vine r"></div>
+    <button id="close">Close letter</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), overlay=$('overlay');
+
+// purple flowers on green vines
+let s='<svg width="64" height="900" viewBox="0 0 64 900"><path d="M14 0'+' q22 75 0 150 q-14 75 0 150'.repeat(3)+'" fill="none" stroke="#3f9b5b" stroke-width="4"/>';
+for(let i=0;i<12;i++){
+  const y=30+i*74, x=i%2?16:28, r=i%3?1:1.35;
+  s+=`<path d="M${x-6} ${y+34}q26-6 34 14q-24 8-34-14" fill="#63bd74"/><g transform="translate(${x} ${y}) scale(${r})">`;
+  for(let p=0;p<5;p++) s+=`<ellipse cy="-9" rx="6.5" ry="10" fill="${i%2?'#a970e8':'#8a4fd0'}" transform="rotate(${p*72+i*20})"/>`;
+  s+='<circle r="4.5" fill="#ffe27a"/></g>';
+}
+document.querySelectorAll('.vine').forEach(v=>v.innerHTML=s+'</svg>');
+
+function burst(n){
+  for(let i=0;i<n;i++){
+    const e=document.createElement('span');
+    e.className='float'; e.textContent=['💜','💗','🌸','✨','💖'][Math.random()*5|0];
+    e.style.cssText=`left:${Math.random()*100}vw;font-size:${14+Math.random()*22}px;animation-duration:${4+Math.random()*5}s;animation-delay:${Math.random()}s;z-index:${overlay.classList.contains('open')?6:0}`;
+    e.onanimationend=()=>e.remove();
+    document.body.appendChild(e);
+  }
+}
+setInterval(()=>document.hidden||burst(1),600);
+
+function openLetter(){overlay.classList.add('open');$('paper').scrollTop=0;burst(40);setTimeout(()=>$('close').focus(),450)}
+function closeLetter(){overlay.classList.remove('open');$('openBtn').focus()}
+$('openBtn').onclick=openLetter; $('close').onclick=closeLetter;
+addEventListener('keydown',e=>e.key==='Escape'&&closeLetter());
+
+try{
+  const stage=$('stage');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  stage.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100);
+  const group=new THREE.Group(); scene.add(group);
+
+  const h=new THREE.Shape();
+  h.moveTo(0,-1.6);
+  h.bezierCurveTo(-.4,-1.1,-2,-.2,-2,.7);
+  h.bezierCurveTo(-2,1.9,-.5,2,0,1);
+  h.bezierCurveTo(.5,2,2,1.9,2,.7);
+  h.bezierCurveTo(2,-.2,.4,-1.1,0,-1.6);
+  const geo=new THREE.ExtrudeGeometry(h,{depth:.35,bevelEnabled:true,bevelThickness:.4,bevelSize:.25,bevelSegments:10,curveSegments:40});
+  geo.center();
+  const mat=c=>new THREE.MeshPhongMaterial({color:c,shininess:90,specular:0x886677});
+  group.add(new THREE.Mesh(geo,mat(0xff3d7f)));
+
+  // envelope held by two little hands
+  const env=new THREE.Group(); env.position.set(0,-.45,.85); group.add(env);
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(1.8,1.15,.08),mat(0xfff4e6)));
+  const flap=new THREE.Shape(); flap.moveTo(-.9,.575); flap.lineTo(.9,.575); flap.lineTo(0,-.08);
+  const f=new THREE.Mesh(new THREE.ShapeGeometry(flap),mat(0xf3d9f7)); f.position.z=.05; env.add(f);
+  const seal=new THREE.Mesh(geo,mat(0x8a4fd0)); seal.scale.setScalar(.09); seal.position.set(0,-.05,.12); env.add(seal);
+  [-1,1].forEach(d=>{
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.24,24,24),mat(0xff8fb5));
+    hand.position.set(d*.95,-.15,.08); hand.scale.set(1.2,.85,.8); env.add(hand);
+  });
+
+  scene.add(new THREE.AmbientLight(0xffffff,.62));
+  const sun=new THREE.DirectionalLight(0xffffff,.55); sun.position.set(3,4,6); scene.add(sun);
+
+  function size(){
+    const w=stage.clientWidth,ht=stage.clientHeight||1;
+    renderer.setSize(w,ht,false); cam.aspect=w/ht;
+    cam.position.z=Math.max(8,7/cam.aspect); cam.updateProjectionMatrix();
+  }
+  addEventListener('resize',size); size();
+
+  const ray=new THREE.Raycaster(), el=renderer.domElement;
+  let down=null,rx=0,ry=0,hx=0,hy=0;
+  el.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:0};el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{
+    if(down){
+      const dx=e.clientX-down.lx,dy=e.clientY-down.ly;
+      ry+=dx*.012; rx=Math.max(-1,Math.min(1,rx+dy*.008));
+      down.lx=e.clientX; down.ly=e.clientY;
+      down.moved=Math.max(down.moved,Math.hypot(e.clientX-down.x,e.clientY-down.y));
+    }else if(e.pointerType==='mouse'){
+      const b=el.getBoundingClientRect();
+      hx=((e.clientY-b.top)/b.height-.5)*.5; hy=((e.clientX-b.left)/b.width-.5)*.9;
+    }
+  };
+  el.onpointerup=e=>{
+    if(down&&down.moved<8){
+      const b=el.getBoundingClientRect();
+      ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);
+      if(ray.intersectObjects(group.children,true).length) openLetter();
+    }
+    down=null;
+  };
+  el.onpointercancel=()=>down=null;
+
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  (function loop(t=0){
+    requestAnimationFrame(loop);
+    if(!down){ // drift back to face her
+      ry+=(Math.round(ry/(Math.PI*2))*Math.PI*2-ry)*.02; rx*=.96;
+    }
+    group.rotation.y+=(ry+hy+(calm?0:Math.sin(t/1400)*.3)-group.rotation.y)*.12;
+    group.rotation.x+=(rx+hx-group.rotation.x)*.12;
+    if(!calm){
+      const beat=Math.pow(Math.max(0,Math.sin(t/240)),8)*.07;
+      group.scale.setScalar(1+beat); group.position.y=Math.sin(t/900)*.12;
+    }
+    renderer.render(scene,cam);
+  })();
+}catch(err){
+  $('stage').innerHTML='<button style="font-size:6rem;background:none;box-shadow:none;position:absolute;inset:0;margin:auto" aria-label="Open letter">💝</button>';
+  $('stage').firstChild.onclick=openLetter;
+  document.querySelector('.hint').textContent='tap the heart to open your letter';
+}
+</script>
+</body>
+</html>
